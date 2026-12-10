@@ -1,0 +1,83 @@
+export default {
+  async fetch(request, env) {
+    if (request.method !== "GET") {
+      return new Response("Method not allowed", { status: 405 });
+    }
+
+    const url = new URL(request.url);
+    const p = url.searchParams;
+
+    const account = url.pathname === "/nayan"
+      ? "Nayan"
+      : "Sins";
+
+    if (!p.get("lead_id")) {
+      return new Response("AdBlueMedia Worker Active");
+    }
+
+    const offer = p.get("offer_name") || "Unknown";
+    const payout = p.get("payout") || "0.00";
+    const ip = p.get("ip") || "Not available";
+    const leadId = p.get("lead_id") || "Unknown";
+    const user = p.get("s1") || "Not available";
+    const countryCode = p.get("country_code") || "";
+    const status = p.get("status") === "1"
+      ? "Approved"
+      : "Unknown";
+
+    let country = countryCode || "Unknown";
+
+    try {
+      country = new Intl.DisplayNames(
+        ["en"], { type: "region" }
+      ).of(countryCode) || country;
+    } catch {}
+
+    const time = new Date().toLocaleString("en-GB", {
+      timeZone: "Asia/Kolkata",
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+      second: "2-digit",
+      hour12: true
+    });
+
+    const message = [
+      `🚨 New Conversion Alert (${account})`,
+      "",
+      `🎫 Offer: ${offer}`,
+      `💵 Payout: $${payout}`,
+      `🌍 Country: ${country}`,
+      `🌐 IP: ${ip}`,
+      `👤 User: ${user}`,
+      `🆔 Lead ID: ${leadId}`,
+      `🕒 Time: ${time} IST`,
+      "",
+      `✅ Status: ${status}`
+    ].join("\n");
+
+    const response = await fetch(
+      `https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/sendMessage`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          chat_id: env.TELEGRAM_CHAT_ID,
+          text: message
+        })
+      }
+    );
+
+    if (!response.ok) {
+      return new Response("Telegram error", {
+        status: 500
+      });
+    }
+
+    return new Response("Lead sent successfully");
+  }
+};
